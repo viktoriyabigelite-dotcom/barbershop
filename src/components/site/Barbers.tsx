@@ -1,16 +1,10 @@
 "use client";
 
-import { useEffect, useRef, type CSSProperties } from "react";
+import { useEffect, useRef } from "react";
 import Link from "next/link";
-import { site } from "@/config/site";
 import { barbers } from "@/data/demo";
-
-const SHIFTS = [
-  [-9, 6, -4, 11, -7, 5, -12],
-  [7, -10, 5, -6, 12, -8, 4],
-  [-6, 9, -12, 5, -5, 10, -7],
-  [10, -5, 8, -11, 6, -9, 7],
-];
+import { FreeSlot } from "./FreeSlot";
+import { Portrait } from "./Portrait";
 
 export function Barbers() {
   const list = useRef<HTMLUListElement>(null);
@@ -43,13 +37,11 @@ export function Barbers() {
       >
         {barbers.map((barber, index) => (
           <li key={barber.slug} className="barber w-[78vw] max-w-[22rem] shrink-0 snap-center lg:w-auto lg:max-w-none">
-            <div className="strips" role="img" aria-label={`Портрет: ${barber.name}`} style={{ "--photo": `url(${barber.image})` } as CSSProperties}>
-              {SHIFTS[index % SHIFTS.length]?.map((shift, strip) => (
-                <i key={strip} style={{ "--i": strip, "--shift": `${shift}%` } as CSSProperties} />
-              ))}
-            </div>
+            <Portrait barber={barber} variant={index} />
             <div className="mt-4 flex items-baseline justify-between gap-3">
-              <h3 className="display text-5xl">{barber.name}</h3>
+              <h3 className="display text-5xl">
+                <Link href={`/barbers/${barber.slug}`}>{barber.name}</Link>
+              </h3>
               <span className="text-steel tabular-nums" aria-label={`Рейтинг ${barber.rating} из 5`}>
                 {barber.rating} ★
               </span>
@@ -58,9 +50,17 @@ export function Barbers() {
               {barber.grade}, опыт {barber.years}
             </p>
             <p className="mt-3">{barber.note}</p>
-            <Link href={`${site.bookingHref}?barber=${barber.slug}`} prefetch={false} className="link mt-3 inline-block py-2">
-              {barber.nextSlot}, записаться
-            </Link>
+            <p className="mt-1 text-steel">
+              <FreeSlot barber={barber.slug} />
+            </p>
+            <div className="mt-2 flex gap-6">
+              <Link href={`/booking?barber=${barber.slug}`} className="link py-2">
+                Записаться
+              </Link>
+              <Link href={`/barbers/${barber.slug}`} className="link py-2" aria-label={`Подробнее: ${barber.name}`}>
+                Подробнее
+              </Link>
+            </div>
           </li>
         ))}
       </ul>

@@ -1,7 +1,6 @@
 import type { CSSProperties } from "react";
-import Link from "next/link";
 import { site } from "@/config/site";
-import { nearestSlot } from "@/data/demo";
+import { SoonestSlot } from "./FreeSlot";
 import { HairName } from "./HairName";
 
 export function Hero() {
@@ -25,16 +24,7 @@ export function Hero() {
             {site.tagline}. Стрижём, бреем и приводим бороду в порядок.
           </p>
         </div>
-        <div className="flex flex-col items-start gap-4 md:items-end md:text-right">
-          <p>
-            Ближайшее время {nearestSlot.time}
-            <br />
-            <span className="text-steel">мастер {nearestSlot.barber}</span>
-          </p>
-          <Link href={`${site.bookingHref}?barber=${nearestSlot.slug}`} prefetch={false} className="btn">
-            Занять это время
-          </Link>
-        </div>
+        <SoonestSlot align="end" />
       </div>
     </HairName>
   );

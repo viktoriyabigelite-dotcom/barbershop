@@ -1,6 +1,5 @@
-import Link from "next/link";
 import { site } from "@/config/site";
-import { nearestSlot } from "@/data/demo";
+import { SoonestSlot } from "./FreeSlot";
 import { LazyMap } from "./LazyMap";
 
 export function Contacts() {
@@ -10,11 +9,8 @@ export function Contacts() {
         <h2 id="contacts-title" className="display slice-in text-[clamp(4.5rem,17vw,18rem)]">
           Кресло свободно
         </h2>
-        <div className="mt-8 flex flex-wrap items-center gap-x-8 gap-y-5">
-          <Link href={`${site.bookingHref}?barber=${nearestSlot.slug}`} prefetch={false} className="btn min-h-16 px-10 text-lg">
-            Записаться
-          </Link>
-          <p className="text-steel md:text-lg">Ближайшее время {nearestSlot.time}</p>
+        <div className="mt-8 md:text-lg">
+          <SoonestSlot />
         </div>
       </div>
       <div className="mt-20 grid md:mt-32 md:grid-cols-[1fr_1.6fr]">

@@ -1,8 +1,9 @@
 "use client";
 
 import { useRef } from "react";
+import Link from "next/link";
 
-type Props = { links: { href: string; label: string }[] };
+type Props = { links: readonly { href: string; label: string }[] };
 
 export function MobileMenu({ links }: Props) {
   const menu = useRef<HTMLDetailsElement>(null);
@@ -17,12 +18,15 @@ export function MobileMenu({ links }: Props) {
         menu.current?.querySelector("summary")?.focus();
       }}
     >
-      <summary className="cursor-pointer list-none px-3 py-3 [&::-webkit-details-marker]:hidden">Меню</summary>
-      <nav aria-label="Разделы" className="gutter absolute inset-x-0 top-full flex flex-col bg-ink pt-2 pb-6">
+      <summary className="cursor-pointer list-none px-3 py-3 [&::-webkit-details-marker]:hidden">
+        <span className="[details[open]_&]:hidden">Меню</span>
+        <span className="hidden [details[open]_&]:inline">Закрыть</span>
+      </summary>
+      <nav aria-label="Разделы" className="gutter absolute inset-x-0 top-full flex h-[calc(100dvh-4rem)] flex-col overflow-y-auto bg-ink pt-6 pb-6">
         {links.map((link) => (
-          <a key={link.href} href={link.href} onClick={close} className="display py-2 text-5xl">
+          <Link key={link.href} href={link.href} onClick={close} className="display py-2 text-7xl">
             {link.label}
-          </a>
+          </Link>
         ))}
       </nav>
     </details>

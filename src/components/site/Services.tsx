@@ -3,8 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { site } from "@/config/site";
-import { formatPrice, services } from "@/data/demo";
+import { formatPrice, minPrice, popularServices as services } from "@/data/demo";
 
 /** Панель закреплена, прокрутка переключает услуги. */
 export function Services() {
@@ -40,7 +39,7 @@ export function Services() {
               data-state={index === active ? "active" : index < active ? "past" : "next"}
               aria-hidden={index !== active}
             >
-              <Image src={service.image} alt={service.alt} fill sizes="(min-width: 768px) 50vw, 100vw" className="object-cover" />
+              <Image src={service.image ?? ""} alt={service.alt ?? ""} fill sizes="(min-width: 768px) 50vw, 100vw" className="object-cover" />
             </div>
           ))}
         </div>
@@ -58,13 +57,13 @@ export function Services() {
                   className={`flex w-full cursor-pointer items-baseline justify-between gap-4 py-1.5 text-left transition-colors ${index === active ? "text-bone" : "text-steel/75 hover:text-steel"}`}
                 >
                   <span className="display text-[clamp(2rem,min(5.2vw,8svh),5.25rem)]">{service.name}</span>
-                  <span className="shrink-0 text-sm tabular-nums md:text-base">{formatPrice(service.price)}</span>
+                  <span className="shrink-0 text-sm tabular-nums md:text-base">{`от ${formatPrice(minPrice(service))}`}</span>
                 </button>
                 <div className="service-details">
                   <div>
                     <p className="max-w-[46ch] pt-1 text-steel">{service.text}</p>
                     <div className="flex items-center gap-5 pt-3 pb-4">
-                      <Link href={`${site.bookingHref}?service=${service.slug}`} prefetch={false} className="btn btn-small">
+                      <Link href={`/booking?service=${service.slug}`} className="btn btn-small">
                         Записаться
                       </Link>
                       <span className="text-steel">{service.minutes} минут</span>
@@ -74,6 +73,9 @@ export function Services() {
               </li>
             ))}
           </ul>
+          <Link href="/services" className="link mt-3 self-start py-2">
+            Все услуги
+          </Link>
         </div>
       </div>
     </section>

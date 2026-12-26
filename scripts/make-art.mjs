@@ -145,6 +145,56 @@ const barbers = [
   { name: "barber-rustam", tip: [200, 176, 150], seed: 53, glow: 200, tone: 0.75, sides: 12, chin: 24, tash: 18, hair: { count: 4200, dir: (x, y) => Math.sin(x * 0.05) * 3 + Math.cos(y * 0.06) * 3, len: () => 58, curl: 2.4, width: 2 } },
 ];
 
+// ---------- работы мастеров для галерей ----------
+const SKULL = Array.from({ length: 40 }, (_, i) => {
+  const a = (i / 40) * Math.PI * 2;
+  const down = Math.sin(a) > 0;
+  return [450 + Math.cos(a) * (down ? 176 - Math.sin(a) * 34 : 182), 470 + Math.sin(a) * (down ? 262 : 216)];
+});
+
+/** Затылок: волосы расходятся от макушки, к шее длина уходит в ноль. */
+function backView(o) {
+  const r = rng(o.seed);
+  const dir = (x, y) => {
+    const radial = Math.atan2(y - 340, x - 450 + (o.whorl ?? 0));
+    const t = Math.min(1, Math.max(0, (y - 330) / 160));
+    return radial * (1 - t) + (DOWN + (450 - x) * 0.0012) * t;
+  };
+  const len = (x, y) => {
+    const edge = o.fade - Math.abs(x - 450) * 0.32;
+    if (y < edge) return o.len;
+    return Math.max(2.4, o.len * Math.pow(Math.max(0, 1 - (y - edge) / o.soft), 1.6));
+  };
+  const hair = strands(r, { poly: SKULL, count: 9500, dir: o.dir ?? dir, len, light: o.tone, tip: o.tip, width: 1.7, curl: o.curl ?? 0.2 });
+  return `<rect width="900" height="1200" fill="#0b0d10"/><ellipse cx="${o.glow}" cy="480" rx="330" ry="420" fill="#46535c" opacity=".7" filter="url(#glow)"/>
+<path d="M352 640V900H548V640Z" fill="url(#neck)"/><path d="M60 1200C70 1010 170 930 352 856C410 900 490 900 548 856C730 930 832 1010 842 1200Z" fill="url(#cloth)"/>
+<path d="M330 866C400 916 500 916 570 866L590 900C510 960 390 960 310 900Z" fill="#dcd5ca" opacity=".85"/>
+<ellipse cx="268" cy="540" rx="24" ry="54" fill="#8a8279"/><ellipse cx="632" cy="540" rx="24" ry="54" fill="#171b1f"/>
+<path d="M${SKULL.map((p) => p.map(f).join(" ")).join("L")}Z" fill="url(#skin)"/>${wrapHair(hair)}`;
+}
+
+const zoom = (body) => `<rect width="900" height="1100" fill="#0b0d10"/><g transform="translate(-157 -150) scale(1.35)">${body}</g>`;
+const DARK = [150, 140, 134];
+const up = (x, y) => UP + (x - 450) * 0.004 + (y - 320) * 0.001;
+const works = {
+  "work-timur-1": () => portrait({ seed: 201, glow: 640, tone: 0.8, sides: 6, tip: DARK, tash: 14, hair: { count: 5600, dir: (x, y) => up(x, y) + 0.5, len: (x, y) => 56 + Math.max(0, 470 - y) * 0.3 } }),
+  "work-timur-2": () => backView({ seed: 202, glow: 260, tone: 1, tip: [226, 178, 118], len: 60, fade: 520, soft: 190 }),
+  "work-timur-3": () => portrait({ seed: 203, glow: 300, tone: 1, sides: 12, tip: [206, 120, 76], beard: { count: 3000, len: 14 }, tash: 14, hair: { count: 5600, dir: (x) => (x < 370 ? Math.PI + 0.9 : -0.55), len: () => 74 } }),
+  "work-timur-4": () => backView({ seed: 204, glow: 620, tone: 0.8, tip: DARK, len: 82, fade: 600, soft: 150, curl: 0.35 }),
+  "work-aslan-1": () => backView({ seed: 211, glow: 300, tone: 0.85, tip: [176, 168, 160], len: 24, fade: 400, soft: 210 }),
+  "work-aslan-2": () => portrait({ seed: 212, glow: 260, tone: 0.8, sides: 4, tip: [196, 160, 120], hair: { count: 6200, dir: (x) => DOWN + (450 - x) * 0.0012, len: (x, y) => (y < 330 ? 40 : 26), curl: 0.2 } }),
+  "work-aslan-3": () => backView({ seed: 213, glow: 640, tone: 1, tip: [214, 206, 196], len: 14, fade: 470, soft: 160 }),
+  "work-aslan-4": () => portrait({ seed: 214, glow: 640, tone: 0.7, sides: 3, tip: DARK, chin: 12, hair: { count: 6500, dir: () => DOWN, len: () => 15, curl: 0.2 } }),
+  "work-daniyar-1": () => portrait({ seed: 221, glow: 300, tone: 0.9, sides: 5, tip: DARK, beard: { count: 5600, len: 64 }, tash: 34, tashCurl: -0.6, hair: { count: 6000, dir: () => DOWN, len: () => 12 } }),
+  "work-daniyar-2": () => portrait({ seed: 222, glow: 620, tone: 1.1, sides: 10, tip: [210, 206, 200], beard: { count: 4600, len: 34 }, tash: 28, hair: { count: 5600, dir: (x, y) => up(x, y) + 0.7, len: () => 54 } }),
+  "work-daniyar-3": () => portrait({ seed: 223, glow: 450, tone: 1, sides: 14, glasses: true, tip: [190, 110, 62], beard: { count: 6400, len: 118 }, tash: 48, hair: { count: 5200, dir: (x) => (x < 450 ? Math.PI + 1.2 : -1.2), len: () => 48 } }),
+  "work-daniyar-4": () => backView({ seed: 224, glow: 260, tone: 0.95, tip: [190, 110, 62], len: 44, fade: 560, soft: 130 }),
+  "work-rustam-1": () => backView({ seed: 231, glow: 300, tone: 0.95, tip: [204, 170, 130], len: 62, fade: 560, soft: 170, curl: 2.3, dir: (x, y) => Math.sin(x * 0.05) * 3 + Math.cos(y * 0.06) * 3 }),
+  "work-rustam-2": () => portrait({ seed: 232, glow: 620, tone: 1, sides: 5, tip: [226, 190, 130], hair: { count: 5200, dir: (x, y) => Math.sin(x * 0.04) * 3 + Math.cos(y * 0.05) * 3, len: () => 78, curl: 2.2, width: 2 } }),
+  "work-rustam-3": () => portrait({ seed: 233, glow: 260, tone: 0.8, sides: 8, tip: DARK, chin: 16, tash: 12, hair: { count: 6000, dir: (x, y) => Math.sin(x * 0.08) * 3 + Math.cos(y * 0.09) * 3, len: () => 32, curl: 2.8 } }),
+  "work-rustam-4": () => backView({ seed: 234, glow: 640, tone: 0.8, tip: DARK, len: 40, fade: 470, soft: 200, curl: 2.6, dir: (x, y) => Math.sin(x * 0.07) * 3 + Math.cos(y * 0.08) * 3 }),
+};
+
 // ---------- предметы для услуг ----------
 function clippings(r, n, w, h, y0 = 0) {
   let s = "";
@@ -226,6 +276,7 @@ const only = process.argv[2];
 const jobs = [];
 for (const b of barbers) jobs.push([b.name, () => save(b.name, 900, 1200, portrait(b), b.seed)]);
 Object.entries(objects).forEach(([name, body], i) => jobs.push([name, () => save(name, 1200, 1200, objectScene(name, body, 100 + i), 100 + i)]));
+Object.entries(works).forEach(([name, body], i) => jobs.push([name, () => save(name, 900, 1100, zoom(body()), 300 + i)]));
 jobs.push(["salon", async () => {
   await save("salon", 1600, 1000, salon(), 7);
   await sharp(`${OUT}/salon.webp`).resize(400, 250).blur(9).webp({ quality: 70 }).toFile(`${OUT}/salon-blur.webp`);
