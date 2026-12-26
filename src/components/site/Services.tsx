@@ -1,0 +1,81 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+import Image from "next/image";
+import Link from "next/link";
+import { site } from "@/config/site";
+import { formatPrice, services } from "@/data/demo";
+
+/** Панель закреплена, прокрутка переключает услуги. */
+export function Services() {
+  const track = useRef<HTMLElement>(null);
+  const [active, setActive] = useState(0);
+
+  useEffect(() => {
+    const onScroll = () => {
+      const box = track.current?.getBoundingClientRect();
+      if (!box) return;
+      const progress = -box.top / (box.height - window.innerHeight);
+      setActive(Math.max(0, Math.min(services.length - 1, Math.floor(progress * services.length))));
+    };
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
+
+  const show = (index: number) => {
+    const box = track.current?.getBoundingClientRect();
+    if (!box) return;
+    const step = (box.height - window.innerHeight) / services.length;
+    window.scrollTo({ top: window.scrollY + box.top + step * (index + 0.5) });
+  };
+
+  return (
+    <section ref={track} id="services" aria-labelledby="services-title" style={{ height: `${services.length * 62 + 100}svh` }}>
+      <div className="sticky top-0 grid h-svh grid-rows-[36svh_1fr] overflow-hidden md:grid-cols-2 md:grid-rows-1">
+        <div className="relative md:order-2">
+          {services.map((service, index) => (
+            <div
+              key={service.slug}
+              className="service-image absolute inset-0"
+              data-state={index === active ? "active" : index < active ? "past" : "next"}
+              aria-hidden={index !== active}
+            >
+              <Image src={service.image} alt={service.alt} fill sizes="(min-width: 768px) 50vw, 100vw" className="object-cover" />
+            </div>
+          ))}
+        </div>
+        <div className="gutter flex flex-col justify-center pt-4 pb-6 md:pt-20">
+          <h2 id="services-title" className="mb-3 text-steel md:mb-6 md:text-lg">
+            Услуги и цены
+          </h2>
+          <ul>
+            {services.map((service, index) => (
+              <li key={service.slug} data-active={index === active}>
+                <button
+                  type="button"
+                  onClick={() => show(index)}
+                  aria-expanded={index === active}
+                  className={`flex w-full cursor-pointer items-baseline justify-between gap-4 py-1.5 text-left transition-colors ${index === active ? "text-bone" : "text-steel/75 hover:text-steel"}`}
+                >
+                  <span className="display text-[clamp(2rem,min(5.2vw,8svh),5.25rem)]">{service.name}</span>
+                  <span className="shrink-0 text-sm tabular-nums md:text-base">{formatPrice(service.price)}</span>
+                </button>
+                <div className="service-details">
+                  <div>
+                    <p className="max-w-[46ch] pt-1 text-steel">{service.text}</p>
+                    <div className="flex items-center gap-5 pt-3 pb-4">
+                      <Link href={`${site.bookingHref}?service=${service.slug}`} prefetch={false} className="btn btn-small">
+                        Записаться
+                      </Link>
+                      <span className="text-steel">{service.minutes} минут</span>
+                    </div>
+                  </div>
+                </div>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </div>
+    </section>
+  );
+}
