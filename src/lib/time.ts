@@ -54,3 +54,6 @@ export function toMinutes(time: string) {
   const [hours = 0, minutes = 0] = time.split(":").map(Number);
   return hours * 60 + minutes;
 }
+
+/** Момент по часам барбершопа. В Узбекистане нет перехода на летнее время, сдвиг всегда +05:00. */
+export const shopInstant = (date: string, minutes: number) => new Date(`${date}T${toTime(minutes)}:00+05:00`);

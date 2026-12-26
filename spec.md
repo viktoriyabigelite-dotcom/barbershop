@@ -87,18 +87,18 @@ Route handlers только проверяют вход и права. Вся л
 
 ## 4. Модель данных
 
-Деньги: целое число **тийинов** (1 сум = 100). Время: `timestamptz` в UTC, расчёт дней в `Asia/Tashkent`.
+Деньги: целое число **тийинов** (1 сум = 100). Время: `timestamptz` в UTC, расчёт дней в `Asia/Tashkent`. Часы внутри дня: минуты от полуночи. Названия таблиц в БД во множественном числе (`bookings`).
 
 | Таблица | Главные поля |
 |---|---|
 | `User` | login (уник.), passwordHash, role ADMIN/BARBER, isActive, tokenVersion |
-| `Barber` | userId?, slug (уник.), name, grade, experienceFrom, bio, approach, tags[], photoUrl, telegramChatId?, sortOrder, isActive |
+| `Barber` | userId?, slug (уник.), name, nameDative, grade, headline, experienceFrom, bio, approach, tags[], photoUrl, telegramChatId?, sortOrder, isActive |
 | `PortfolioImage` | barberId, url, alt, sortOrder |
 | `ServiceCategory` | name, sortOrder |
 | `Service` | categoryId, slug, name, durationMin, price, isActive |
 | `BarberService` | barberId + serviceId (уник.), priceOverride?, durationOverride? |
-| `WorkSchedule` | barberId + weekday (уник.), startTime, endTime, breakStart?, breakEnd?, isWorking |
-| `ScheduleException` | barberId, type, dateFrom, dateTo, startTime?, endTime?, status REQUESTED/APPROVED/REJECTED, comment |
+| `WorkSchedule` | barberId + weekday (уник.), startMin, endMin, breakStart?, breakEnd?, isWorking |
+| `ScheduleException` | barberId, type, dateFrom, dateTo, startMin?, endMin?, status REQUESTED/APPROVED/REJECTED, comment |
 | `Client` | name, phone? (E.164, уник.), telegramUserId? (уник.), telegramChatId? |
 | `Booking` | см. ниже |
 | `Payment` | bookingId, status, amount, currency, invoicePayload (уник.), telegramChargeId? (уник.), providerChargeId?, paidAt, refundNote |
@@ -129,14 +129,14 @@ PENDING ──оплата──> CONFIRMED ──> COMPLETED
 ```sql
 CREATE EXTENSION IF NOT EXISTS btree_gist;
 
-ALTER TABLE "Booking"
+ALTER TABLE "bookings"
   ADD CONSTRAINT booking_time_valid CHECK (ends_at > starts_at),
   ADD CONSTRAINT booking_no_overlap EXCLUDE USING gist (
     barber_id WITH =,
     tstzrange(starts_at, ends_at, '[)') WITH &&
   ) WHERE (status IN ('PENDING', 'CONFIRMED'));
 ```
-Колонки в БД в snake_case через `@map`.
+Там же проверки длительности, цен, графика, телефона и оценки. Полный текст: `prisma/migrations`. Колонки в БД в snake_case через `@map`.
 
 ## 5. Слоты и единый метод записи
 
@@ -280,7 +280,7 @@ createBooking(PENDING, 15 мин) → sendInvoice (бот) / createInvoiceLink +
 Мастер сам добавляет `EXTRA_BREAK`. `DAY_OFF`, `VACATION`, `SICK_LEAVE`, `CUSTOM_HOURS` уходят администратору как запрос. Если исключение задевает активные записи, система показывает их список и требует перенести или отменить до утверждения.
 
 ## 13. Переменные окружения
-`DATABASE_URL`, `DIRECT_URL`, `JWT_SECRET`, `TELEGRAM_BOT_TOKEN`, `TELEGRAM_WEBHOOK_SECRET`, `TELEGRAM_PAYMENT_TOKEN`, `NEXT_PUBLIC_BOT_USERNAME`, `NEXT_PUBLIC_APP_URL`, `ANTHROPIC_API_KEY`, `BLOB_READ_WRITE_TOKEN`, `CRON_SECRET`, `ADMIN_LOGIN`, `ADMIN_PASSWORD`.
+`DATABASE_URL`, `DIRECT_URL`, `TEST_DATABASE_URL`, `TEST_DIRECT_URL`, `SHADOW_DATABASE_URL`, `JWT_SECRET`, `TELEGRAM_BOT_TOKEN`, `TELEGRAM_WEBHOOK_SECRET`, `TELEGRAM_PAYMENT_TOKEN`, `NEXT_PUBLIC_BOT_USERNAME`, `NEXT_PUBLIC_APP_URL`, `ANTHROPIC_API_KEY`, `BLOB_READ_WRITE_TOKEN`, `CRON_SECRET`, `ADMIN_LOGIN`, `ADMIN_PASSWORD`.
 В git попадает только `.env.example` без значений.
 
 ## 14. Проверки

@@ -9,6 +9,7 @@ export default defineConfig([
     ".next/**",
     "out/**",
     "build/**",
+    "src/generated/**",
     "coverage/**",
     "playwright-report/**",
     "test-results/**",
