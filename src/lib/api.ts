@@ -51,6 +51,13 @@ export function fetchNearest(service = ""): Promise<NearestDays[]> {
   return result;
 }
 
+export async function signIn(login: string, password: string) {
+  const { user } = await request<{ user: { login: string; role: "ADMIN" | "BARBER" } }>("/api/auth/login", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ login, password }) });
+  return user;
+}
+
+export const signOut = (everywhere: boolean) => request(`/api/auth/logout${everywhere ? "?everywhere=1" : ""}`, { method: "POST" });
+
 export async function sendBooking(payload: BookingPayload, key: string): Promise<SavedBooking> {
   const { booking } = await request<{ booking: SavedBooking }>("/api/bookings", {
     method: "POST",

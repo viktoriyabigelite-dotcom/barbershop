@@ -7,6 +7,10 @@ export type Limit = { max: number; windowMin: number };
 export const BOOKING_PER_IP: Limit = { max: 30, windowMin: 10 };
 export const BOOKING_PER_PHONE: Limit = { max: 10, windowMin: 60 };
 
+/** Против подбора пароля. */
+export const LOGIN_PER_IP: Limit = { max: 20, windowMin: 15 };
+export const LOGIN_PER_USER: Limit = { max: 20, windowMin: 15 };
+
 /** Считает обращение и отказывает сверх лимита. Счётчик в Postgres общий для всех экземпляров сайта. */
 export async function consume(db: PrismaClient, key: string, { max, windowMin }: Limit, now = new Date()) {
   const size = windowMin * 60_000;

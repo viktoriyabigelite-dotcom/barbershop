@@ -7,6 +7,7 @@ const STATUS: Record<BookingErrorCode, number> = {
   NOT_ACTIVE: 409,
   TOO_LATE: 409,
   VALIDATION: 422,
+  UNAUTHORIZED: 401,
   FORBIDDEN: 403,
   NOT_FOUND: 404,
   RATE_LIMITED: 429,
