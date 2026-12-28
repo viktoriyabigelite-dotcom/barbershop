@@ -1,7 +1,6 @@
 "use client";
 
 import Link from "next/link";
-import { findBarber } from "@/data/demo";
 import { HORIZON_DAYS, slotsFor } from "@/lib/demo-booking";
 import { addDays, dayLabel, weekdayShort } from "@/lib/time";
 import { useNow } from "@/lib/use-now";
@@ -9,11 +8,9 @@ import { useNow } from "@/lib/use-now";
 /** Три ближайших рабочих дня мастера. */
 export function NearestDays({ barber: slug }: { barber: string }) {
   const now = useNow();
-  const barber = findBarber(slug);
-  if (!barber) return null;
   const days = now
     ? Array.from({ length: HORIZON_DAYS }, (_, i) => addDays(now.date, i))
-        .map((date) => ({ date, slots: slotsFor(barber, date, 60, now) }))
+        .map((date) => ({ date, slots: slotsFor({ slug }, date, 60, now) }))
         .filter((day) => day.slots.length > 0)
         .slice(0, 3)
     : [];

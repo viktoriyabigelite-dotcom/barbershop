@@ -28,21 +28,30 @@ export async function listServices(db: PrismaClient) {
     select: {
       slug: true, name: true, description: true, durationMin: true, price: true, imageUrl: true, imageAlt: true,
       category: { select: { name: true } },
-      barbers: { where: { barber: { isActive: true } }, select: { priceOverride: true, barber: { select: { slug: true } } } },
+      barbers: { where: { barber: { isActive: true } }, select: { priceOverride: true, durationOverride: true, barber: { select: { slug: true } } } },
     },
   });
-  return services.map(({ category, barbers, ...service }) => ({
-    ...service,
-    category: category.name,
-    minPrice: Math.min(...barbers.map((offer) => offer.priceOverride ?? service.price)),
-    barbers: barbers.map((offer) => offer.barber.slug),
-  }));
+  return services.map(({ category, barbers, ...service }) => {
+    const offers = barbers.map((offer) => ({ barber: offer.barber.slug, price: offer.priceOverride ?? service.price, durationMin: offer.durationOverride ?? service.durationMin }));
+    return { ...service, category: category.name, minPrice: Math.min(...offers.map((offer) => offer.price)), offers };
+  });
 }
 
 export async function listBarbers(db: PrismaClient) {
   const barbers = await db.barber.findMany({ where: { isActive: true }, orderBy: { sortOrder: "asc" }, select: BARBER_CARD });
   const ratings = await loadRatings(db, barbers.map((barber) => barber.id));
   return barbers.map((barber) => toCard(barber, ratings));
+}
+
+/** Свежие опубликованные отзывы с текстом о работающих мастерах. */
+export async function listReviews(db: PrismaClient, limit: number) {
+  const reviews = await db.review.findMany({
+    where: { isPublished: true, text: { not: null }, barber: { isActive: true } },
+    orderBy: { createdAt: "desc" },
+    take: limit,
+    select: { rating: true, text: true, createdAt: true, barber: { select: { name: true } }, booking: { select: { client: { select: { name: true } } } } },
+  });
+  return reviews.map(({ booking, barber, createdAt, ...review }) => ({ ...review, createdAt: createdAt.toISOString(), barber: barber.name, author: booking.client.name }));
 }
 
 export async function getBarber(db: PrismaClient, slug: string) {
@@ -71,6 +80,6 @@ export async function getBarber(db: PrismaClient, slug: string) {
   return {
     ...toCard(barber, ratings),
     services: barber.services.map(({ service, priceOverride, durationOverride }) => ({ ...service, price: priceOverride ?? service.price, durationMin: durationOverride ?? service.durationMin })),
-    reviews: barber.reviews.map(({ booking, ...review }) => ({ ...review, author: booking.client.name })),
+    reviews: barber.reviews.map(({ booking, createdAt, ...review }) => ({ ...review, createdAt: createdAt.toISOString(), author: booking.client.name })),
   };
 }

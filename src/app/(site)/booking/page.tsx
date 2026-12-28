@@ -1,8 +1,14 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { BookingFlow } from "@/components/booking/BookingFlow";
+import { siteBarbers, siteServices } from "@/server/site-catalog";
 
 export const metadata: Metadata = { title: "Онлайн-запись", description: "Выберите услугу, мастера и время. Запись занимает минуту." };
+
+async function Flow() {
+  const [services, barbers] = await Promise.all([siteServices(), siteBarbers()]);
+  return <BookingFlow services={services} barbers={barbers} />;
+}
 
 export default function BookingPage() {
   return (
@@ -13,7 +19,7 @@ export default function BookingPage() {
         </div>
       }
     >
-      <BookingFlow />
+      <Flow />
     </Suspense>
   );
 }

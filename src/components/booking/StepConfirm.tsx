@@ -1,4 +1,4 @@
-import { formatPrice, priceFor } from "@/data/demo";
+import { formatPrice, offerOf } from "@/lib/catalog";
 import { onDay } from "@/lib/time";
 import { prettyPhone } from "./phone";
 import type { Contact, FullChoice } from "./types";
@@ -7,13 +7,14 @@ type Props = { choice: FullChoice; contact: Contact; sending: boolean; failed: b
 
 export function StepConfirm({ choice, contact, sending, failed, onSubmit }: Props) {
   const { service, barber, date, time } = choice;
+  const { price, durationMin } = offerOf(service, barber) ?? service;
   return (
     <div className="max-w-2xl">
       <p className="text-[clamp(1.375rem,2.4vw,2rem)] leading-snug font-medium">
-        {contact.name}, ждём вас {onDay(date)}, в {time}. {service.name}, мастер {barber.name}, {service.minutes} минут.
+        {contact.name}, ждём вас {onDay(date)}, в {time}. {service.name}, мастер {barber.name}, {durationMin} минут.
       </p>
       <p className="mt-4 text-lg text-steel">
-        {formatPrice(priceFor(service, barber))}, оплата {contact.payment === "telegram" ? "в Telegram" : "в барбершопе"}. Ваш номер: {prettyPhone(contact.phone)}.
+        {formatPrice(price)}, оплата {contact.payment === "telegram" ? "в Telegram" : "в барбершопе"}. Ваш номер: {prettyPhone(contact.phone)}.
       </p>
       {failed && (
         <p role="alert" className="mt-6 border-2 border-tonic px-5 py-4 text-lg">

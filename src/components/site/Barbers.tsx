@@ -2,11 +2,12 @@
 
 import { useEffect, useRef } from "react";
 import Link from "next/link";
-import { barbers } from "@/data/demo";
+import { formatYears, type Barber } from "@/lib/catalog";
 import { FreeSlot } from "./FreeSlot";
 import { Portrait } from "./Portrait";
+import { Rating } from "./Rating";
 
-export function Barbers() {
+export function Barbers({ barbers }: { barbers: Barber[] }) {
   const list = useRef<HTMLUListElement>(null);
 
   // На сенсорных экранах наведения нет: портрет собирается, когда карточка в центре.
@@ -23,6 +24,7 @@ export function Barbers() {
     return () => watch.disconnect();
   }, []);
 
+  if (barbers.length === 0) return null;
   return (
     <section id="barbers" aria-labelledby="barbers-title" className="py-24 md:py-40">
       <div className="gutter mb-10 grid items-end gap-6 md:mb-16 md:grid-cols-[1fr_26rem]">
@@ -42,14 +44,12 @@ export function Barbers() {
               <h3 className="display text-5xl">
                 <Link href={`/barbers/${barber.slug}`}>{barber.name}</Link>
               </h3>
-              <span className="text-steel tabular-nums" aria-label={`Рейтинг ${barber.rating} из 5`}>
-                {barber.rating} ★
-              </span>
+              <Rating of={barber} />
             </div>
             <p className="mt-1 text-steel">
-              {barber.grade}, опыт {barber.years}
+              {barber.grade}, опыт {formatYears(barber.experienceYears)}
             </p>
-            <p className="mt-3">{barber.note}</p>
+            <p className="mt-3">{barber.headline}</p>
             <p className="mt-1 text-steel">
               <FreeSlot barber={barber.slug} />
             </p>

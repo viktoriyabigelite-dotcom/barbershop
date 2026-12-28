@@ -5,18 +5,19 @@ import { Hero } from "@/components/site/Hero";
 import { Mirror } from "@/components/site/Mirror";
 import { Reviews } from "@/components/site/Reviews";
 import { Services } from "@/components/site/Services";
-import { reviews } from "@/data/demo";
+import { siteBarbers, siteReviews, siteServices } from "@/server/site-catalog";
 
 export const metadata: Metadata = { alternates: { canonical: "/" } };
 
-export default function HomePage() {
+export default async function HomePage() {
+  const [services, barbers, reviews] = await Promise.all([siteServices(), siteBarbers(), siteReviews()]);
   return (
     <>
       <Hero />
-      <Services />
-      <Barbers />
+      <Services services={services.filter((service) => service.imageUrl)} />
+      <Barbers barbers={barbers} />
       <Mirror />
-      <Reviews title="Говорят из кресла" items={reviews.slice(0, 5)} showBarber />
+      <Reviews title="Говорят из кресла" items={reviews} />
       <Contacts />
     </>
   );

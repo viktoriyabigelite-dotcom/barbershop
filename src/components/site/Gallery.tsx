@@ -2,7 +2,7 @@
 
 import { useRef, useState } from "react";
 import Image from "next/image";
-import type { Work } from "@/data/demo";
+import type { Work } from "@/lib/catalog";
 import { useDragScroll } from "./use-drag-scroll";
 
 export function Gallery({ works }: { works: Work[] }) {
@@ -19,6 +19,7 @@ export function Gallery({ works }: { works: Work[] }) {
     dialog.current?.showModal();
   };
 
+  if (works.length === 0) return null;
   return (
     <section aria-labelledby="works-title">
       <h2 id="works-title" className="gutter display mb-8 text-[clamp(3.5rem,9vw,9rem)] md:mb-12">
@@ -26,10 +27,10 @@ export function Gallery({ works }: { works: Work[] }) {
       </h2>
       <ul ref={track} {...handlers} className="reviews-track flex cursor-grab snap-x snap-mandatory gap-3 overflow-x-auto px-[clamp(1.25rem,4vw,4rem)]">
         {works.map((item, index) => (
-          <li key={item.image} className="w-[72vw] shrink-0 snap-center sm:w-[44vw] lg:w-[29vw]">
+          <li key={item.url} className="w-[72vw] shrink-0 snap-center sm:w-[44vw] lg:w-[29vw]">
             <button type="button" onClick={() => open(index)} aria-label={`Открыть: ${item.alt}`} className="group block w-full cursor-zoom-in overflow-hidden">
               <Image
-                src={item.image}
+                src={item.url}
                 alt=""
                 width={900}
                 height={1100}
@@ -62,7 +63,7 @@ export function Gallery({ works }: { works: Work[] }) {
         {work && (
           <figure className="flex h-full flex-col">
             <div className="relative min-h-0 flex-1 touch-pan-y">
-              <Image key={work.image} src={work.image} alt={work.alt} fill sizes="90vw" draggable={false} className="lightbox-image object-contain" />
+              <Image key={work.url} src={work.url} alt={work.alt} fill sizes="90vw" draggable={false} className="lightbox-image object-contain" />
             </div>
             <figcaption className="flex items-center justify-between gap-4 pt-4">
               <span aria-live="polite">

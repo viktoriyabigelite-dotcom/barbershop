@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import type { PrismaClient } from "@/generated/prisma/client";
 import { addDays, shopInstant, shopNow } from "@/lib/time";
+import { listReviews } from "@/server/catalog";
 import { createFixture, type Fixture } from "./fixture";
 
 /** Маршруты берут базу из getDb. Здесь она подменена тестовой, рабочая не участвует. */
@@ -47,7 +48,7 @@ function post(change: Record<string, unknown> = {}, { key = randomUUID() as stri
 describe("каталог", () => {
   it("услуги: цена, минимальная цена и мастера", async () => {
     const { services } = await (await getServices(get("/api/services"), undefined)).json();
-    expect(services.find((service: { slug: string }) => service.slug === t.serviceSlug)).toMatchObject({ price: 15_000_000, minPrice: 15_000_000, durationMin: 60, barbers: expect.arrayContaining([t.barberSlug, t.otherBarberSlug]) });
+    expect(services.find((service: { slug: string }) => service.slug === t.serviceSlug)).toMatchObject({ price: 15_000_000, minPrice: 15_000_000, durationMin: 60, offers: expect.arrayContaining([{ barber: t.barberSlug, price: 15_000_000, durationMin: 60 }, { barber: t.otherBarberSlug, price: 20_000_000, durationMin: 45 }]) });
   });
 
   it("мастера: карточка без внутренних данных", async () => {
@@ -71,6 +72,9 @@ describe("каталог", () => {
     expect(barber).toMatchObject({ rating: { average: 4, count: 1 }, services: [{ slug: t.serviceSlug, price: 20_000_000, durationMin: 45 }], reviews: [{ author: "Тест", text: "Хорошо", rating: 4 }] });
     expect(text).not.toContain(t.phone);
     expect(text).not.toContain(t.otherBarberId);
+    const latest = (await listReviews(t.db, 50)).filter((review) => review.author === "Тест").map((review) => review.text);
+    expect(latest).toContain("Хорошо");
+    expect(latest).not.toContain("Не проверен");
   });
 
   it("неизвестный мастер: 404", async () => {

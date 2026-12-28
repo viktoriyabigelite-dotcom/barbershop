@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
-import { findBarber, findService } from "@/data/demo";
+import { offerOf, type Barber, type Service } from "@/lib/catalog";
 import { createBooking, HORIZON_DAYS, slotsFor } from "@/lib/demo-booking";
 import { addDays, shopNow } from "@/lib/time";
 import { StepBarber } from "./StepBarber";
@@ -14,21 +14,24 @@ import { Success } from "./Success";
 import { Ticket } from "./Ticket";
 import { STEPS, STEP_TITLES, type Choice, type Contact, type FullChoice, type Step } from "./types";
 
+type Catalog = { services: Service[]; barbers: Barber[] };
+
 export type Notice = "taken" | "unfit" | null;
 
 const isFull = (choice: Choice): choice is FullChoice => Boolean(choice.service && choice.barber && choice.date && choice.time);
 
 /** Выбор хранится в адресе, поэтому работают кнопка «Назад» и ссылки с предвыбором. */
-function readChoice(params: URLSearchParams): Choice {
-  const service = findService(params.get("service"));
-  const found = findBarber(params.get("barber"));
-  const barber = found && service && !(service.slug in found.services) ? undefined : found;
+function readChoice(params: URLSearchParams, { services, barbers }: Catalog): Choice {
+  const service = services.find(({ slug }) => slug === params.get("service"));
+  const found = barbers.find(({ slug }) => slug === params.get("barber"));
+  const offer = service && offerOf(service, found);
+  const barber = service && !offer ? undefined : found;
   const date = params.get("date") ?? "";
   const time = params.get("time") ?? "";
   const now = shopNow();
   const today = now.date;
   const known = /^\d{4}-\d{2}-\d{2}$/.test(date) && date >= today && date < addDays(today, HORIZON_DAYS);
-  const free = !service || !barber || !known || slotsFor(barber, date, service.minutes, now).includes(time);
+  const free = !offer || !barber || !known || slotsFor(barber, date, offer.durationMin, now).includes(time);
   return {
     service,
     barber,
@@ -37,10 +40,10 @@ function readChoice(params: URLSearchParams): Choice {
   };
 }
 
-export function BookingFlow() {
+export function BookingFlow(catalog: Catalog) {
   const params = useSearchParams();
   const demo = params.get("demo");
-  const choice = readChoice(params);
+  const choice = readChoice(params, catalog);
   const [contact, setContact] = useState<Contact | null>(null);
   const [notice, setNotice] = useState<Notice>(null);
   const [sending, setSending] = useState(false);
@@ -72,11 +75,12 @@ export function BookingFlow() {
   };
 
   const pick = (patch: { service?: string; barber?: string }) => {
-    const service = patch.service ? findService(patch.service) : choice.service;
-    let barber = patch.barber ? findBarber(patch.barber) : choice.barber;
-    if (service && barber && !(service.slug in barber.services)) barber = undefined;
+    const service = patch.service ? catalog.services.find(({ slug }) => slug === patch.service) : choice.service;
+    let barber = patch.barber ? catalog.barbers.find(({ slug }) => slug === patch.barber) : choice.barber;
+    const offer = service && offerOf(service, barber);
+    if (service && !offer) barber = undefined;
     const { date, time } = choice;
-    const fits = !time || !date || !barber || !service || slotsFor(barber, date, service.minutes, shopNow()).includes(time);
+    const fits = !time || !date || !barber || !offer || slotsFor(barber, date, offer.durationMin, shopNow()).includes(time);
     if (time && !fits) setNotice("unfit");
     go({ service: service?.slug ?? null, barber: barber?.slug ?? null, ...(fits && barber ? {} : { time: null }), step: null });
   };
@@ -87,7 +91,7 @@ export function BookingFlow() {
     setFailed(false);
     try {
       const { barber, date, time, service } = choice;
-      const result = await createBooking(barber, date, time, service.minutes, shopNow(), demo === "taken" && conflicts === 0);
+      const result = await createBooking(barber, date, time, offerOf(service, barber)?.durationMin ?? service.durationMin, shopNow(), demo === "taken" && conflicts === 0);
       if (result.ok) {
         setDone({ token: result.token, choice, contact });
         window.scrollTo({ top: 0, behavior: "instant" });
@@ -122,13 +126,13 @@ export function BookingFlow() {
         <h2 ref={heading} tabIndex={-1} className="display mt-3 mb-8 text-[clamp(3.25rem,9vw,8.5rem)] outline-none md:mb-12">
           {STEP_TITLES[step]}
         </h2>
-        {step === "service" && <StepService barber={choice.barber} selected={choice.service} onPick={(service) => pick({ service })} />}
-        {step === "barber" && choice.service && <StepBarber service={choice.service} selected={choice.barber} onPick={(barber) => pick({ barber })} />}
+        {step === "service" && <StepService services={catalog.services} barber={choice.barber} selected={choice.service} onPick={(service) => pick({ service })} />}
+        {step === "barber" && choice.service && <StepBarber barbers={catalog.barbers} service={choice.service} selected={choice.barber} onPick={(barber) => pick({ barber })} />}
         {step === "time" && choice.service && choice.barber && (
           <StepTime
             key={`${choice.barber.slug}-${choice.service.slug}-${conflicts}`}
             barber={choice.barber}
-            service={choice.service}
+            minutes={offerOf(choice.service, choice.barber)?.durationMin ?? choice.service.durationMin}
             initialDate={choice.date}
             selectedTime={choice.time}
             notice={notice}

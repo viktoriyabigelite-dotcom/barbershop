@@ -3,14 +3,17 @@ import Link from "next/link";
 import { FreeSlot } from "@/components/site/FreeSlot";
 import { PageTitle } from "@/components/site/PageTitle";
 import { Portrait } from "@/components/site/Portrait";
-import { barbers } from "@/data/demo";
+import { Rating } from "@/components/site/Rating";
+import { formatYears } from "@/lib/catalog";
+import { siteBarbers } from "@/server/site-catalog";
 
 export const metadata: Metadata = {
   title: "Мастера",
   description: "Барберы ZULF: специализация, опыт, рейтинг и ближайшее свободное время.",
 };
 
-export default function BarbersPage() {
+export default async function BarbersPage() {
+  const barbers = await siteBarbers();
   return (
     <>
       <PageTitle title="Мастера">Выбирайте по почерку. Внутри каждой карточки работы, цены и свободное время.</PageTitle>
@@ -20,14 +23,12 @@ export default function BarbersPage() {
             <Portrait barber={barber} variant={index} />
             <div className="mt-5 flex items-baseline justify-between gap-4">
               <h2 className="display text-[clamp(3.5rem,8vw,7.5rem)]">{barber.name}</h2>
-              <span className="text-lg text-steel tabular-nums" aria-label={`Рейтинг ${barber.rating} из 5`}>
-                {barber.rating} ★
-              </span>
+              <Rating of={barber} className="text-lg" />
             </div>
             <p className="mt-2 text-steel">
-              {barber.grade}, опыт {barber.years}
+              {barber.grade}, опыт {formatYears(barber.experienceYears)}
             </p>
-            <p className="mt-3 text-lg">{barber.note}</p>
+            <p className="mt-3 text-lg">{barber.headline}</p>
             <p className="mt-1 text-steel">
               Ближайшее время: <FreeSlot barber={barber.slug} />
             </p>

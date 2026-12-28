@@ -1,4 +1,4 @@
-import type { Barber, Service } from "@/data/demo";
+import type { Barber, Service } from "@/lib/catalog";
 
 export const STEPS = ["service", "barber", "time", "details", "confirm"] as const;
 export type Step = (typeof STEPS)[number];

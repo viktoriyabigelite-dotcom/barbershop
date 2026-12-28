@@ -1,5 +1,5 @@
 import { ViewTransition, type CSSProperties } from "react";
-import type { Barber } from "@/data/demo";
+import type { Barber } from "@/lib/catalog";
 
 const SHIFTS = [
   [-9, 6, -4, 11, -7, 5, -12],
@@ -9,14 +9,14 @@ const SHIFTS = [
 ];
 
 /** Портрет из полос. assemble: полосы сходятся сами при открытии страницы. */
-export function Portrait({ barber, variant, assemble = false }: { barber: Barber; variant: number; assemble?: boolean }) {
+export function Portrait({ barber, variant, assemble = false }: { barber: Pick<Barber, "slug" | "name" | "photoUrl">; variant: number; assemble?: boolean }) {
   return (
     <ViewTransition name={`barber-${barber.slug}`} share="portrait-move" default="none">
       <div
         className={`strips ${assemble ? "strips-assemble" : ""}`}
         role="img"
         aria-label={`Портрет: ${barber.name}`}
-        style={{ "--photo": `url(${barber.image})` } as CSSProperties}
+        style={{ "--photo": `url(${barber.photoUrl})` } as CSSProperties}
       >
         {SHIFTS[variant % SHIFTS.length]?.map((shift, strip) => (
           <i key={strip} style={{ "--i": strip, "--shift": `${shift}%` } as CSSProperties} />

@@ -1,5 +1,5 @@
 import { closingMinutes, OPENING_MINUTES } from "@/config/site";
-import { barbers, type Barber } from "@/data/demo";
+import { barbers, findBarber, type Barber as DemoBarber } from "@/data/demo";
 import { addDays, toMinutes, toTime, weekday, type Moment } from "./time";
 
 /**
@@ -12,6 +12,8 @@ const LEAD = 30;
 const OPEN = OPENING_MINUTES;
 const LUNCH: [number, number] = [14 * 60, 15 * 60];
 
+type Barber = { slug: string };
+
 const taken = new Set<string>();
 const key = (barber: string, date: string, time: string) => `${barber}|${date}|${time}`;
 
@@ -23,7 +25,7 @@ function hash(text: string) {
 
 const closing = (date: string) => closingMinutes(weekday(date));
 
-export const isDayOff = (barber: Barber, date: string) => barber.daysOff.includes(weekday(date));
+export const isDayOff = (barber: Barber, date: string) => findBarber(barber.slug)?.daysOff.includes(weekday(date)) ?? false;
 
 /** Свободное время мастера на день. */
 export function slotsFor(barber: Barber, date: string, duration: number, now: Moment): string[] {
@@ -44,9 +46,9 @@ export function slotsFor(barber: Barber, date: string, duration: number, now: Mo
   return slots;
 }
 
-export type NextSlot = { barber: Barber; date: string; time: string };
+export type NextSlot<T extends Barber = DemoBarber> = { barber: T; date: string; time: string };
 
-export function nextSlot(barber: Barber, duration: number, now: Moment): NextSlot | null {
+export function nextSlot<T extends Barber>(barber: T, duration: number, now: Moment): NextSlot<T> | null {
   for (let i = 0; i < HORIZON_DAYS; i++) {
     const date = addDays(now.date, i);
     const [time] = slotsFor(barber, date, duration, now);

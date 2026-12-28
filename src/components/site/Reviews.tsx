@@ -1,11 +1,11 @@
 "use client";
 
-import { findBarber, type Review } from "@/data/demo";
+import type { Review } from "@/lib/catalog";
 import { useDragScroll } from "./use-drag-scroll";
 
-type Props = { title: string; items: Review[]; showBarber?: boolean; compact?: boolean };
+type Props = { title: string; items: Review[]; compact?: boolean };
 
-export function Reviews({ title, items, showBarber = false, compact = false }: Props) {
+export function Reviews({ title, items, compact = false }: Props) {
   const { track, handlers } = useDragScroll<HTMLUListElement>();
   const step = (direction: 1 | -1) => {
     const list = track.current;
@@ -13,6 +13,7 @@ export function Reviews({ title, items, showBarber = false, compact = false }: P
     if (list && card) list.scrollBy({ left: direction * card.offsetWidth, behavior: "smooth" });
   };
 
+  if (items.length === 0) return null;
   return (
     <section id="reviews" aria-labelledby="reviews-title" className="bg-bone py-24 text-ink md:py-36">
       <div className="gutter mb-10 flex flex-wrap items-end justify-between gap-6 md:mb-16">
@@ -38,13 +39,13 @@ export function Reviews({ title, items, showBarber = false, compact = false }: P
         className="reviews-track flex cursor-grab snap-x snap-mandatory scroll-px-[clamp(1.25rem,4vw,4rem)] overflow-x-auto px-[clamp(1.25rem,4vw,4rem)]"
       >
         {items.map((review) => (
-          <li key={review.author} className="w-[84vw] shrink-0 snap-start pr-8 md:w-[min(46rem,58vw)] md:pr-16">
+          <li key={`${review.author}-${review.createdAt}`} className="w-[84vw] shrink-0 snap-start pr-8 md:w-[min(46rem,58vw)] md:pr-16">
             <blockquote className="text-[clamp(1.375rem,2.4vw,2.125rem)] leading-snug font-medium">{review.text}</blockquote>
             <p className="mt-6">
               <span aria-label={`Оценка ${review.rating} из 5`}>{"★".repeat(review.rating)}</span>
               <span className="ml-3">
                 {review.author}
-                {showBarber && `, мастер ${findBarber(review.barber)?.name ?? ""}`}
+                {review.barber && `, мастер ${review.barber}`}
               </span>
             </p>
           </li>

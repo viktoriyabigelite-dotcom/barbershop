@@ -1,14 +1,14 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import type { Barber, Service } from "@/data/demo";
+import type { Barber } from "@/lib/catalog";
 import { getSlots, HORIZON_DAYS, isDayOff, nextSlot } from "@/lib/demo-booking";
 import { addDays, dayLabel, dayLong, dayNumber, monthShort, shopNow, toMinutes, weekdayShort } from "@/lib/time";
 import type { Notice } from "./BookingFlow";
 
 type Props = {
   barber: Barber;
-  service: Service;
+  minutes: number;
   initialDate?: string;
   selectedTime?: string;
   notice: Notice;
@@ -25,9 +25,9 @@ const PARTS = [
   { title: "Вечер", from: 17 * 60, to: 24 * 60 },
 ];
 
-export function StepTime({ barber, service, initialDate, selectedTime, notice, failFirst, onPick, onOtherBarber }: Props) {
+export function StepTime({ barber, minutes, initialDate, selectedTime, notice, failFirst, onPick, onOtherBarber }: Props) {
   const [today] = useState(() => shopNow().date);
-  const [date, setDate] = useState(() => initialDate ?? nextSlot(barber, service.minutes, shopNow())?.date ?? today);
+  const [date, setDate] = useState(() => initialDate ?? nextSlot(barber, minutes, shopNow())?.date ?? today);
   const [attempt, setAttempt] = useState(0);
   const [loaded, setLoaded] = useState<Loaded | null>(null);
   const key = `${date}|${attempt}`;
@@ -38,14 +38,14 @@ export function StepTime({ barber, service, initialDate, selectedTime, notice, f
   useEffect(() => {
     let live = true;
     const save = (slots: string[] | null) => live && setLoaded({ key, slots });
-    getSlots(barber, date, service.minutes, shopNow(), failFirst && attempt === 0).then(save, () => save(null));
+    getSlots(barber, date, minutes, shopNow(), failFirst && attempt === 0).then(save, () => save(null));
     return () => {
       live = false;
     };
-  }, [barber, date, service.minutes, failFirst, attempt, key]);
+  }, [barber, date, minutes, failFirst, attempt, key]);
 
   const nearest = () => {
-    const slot = nextSlot(barber, service.minutes, shopNow());
+    const slot = nextSlot(barber, minutes, shopNow());
     if (slot) setDate(slot.date);
   };
 
@@ -53,7 +53,7 @@ export function StepTime({ barber, service, initialDate, selectedTime, notice, f
     <div>
       {notice && (
         <p role="alert" className="mb-8 border-2 border-tonic px-5 py-4 text-lg">
-          {notice === "taken" ? "Это время только что заняли. Мы обновили список, выберите другое." : `Для этой услуги нужно ${service.minutes} минут, выбранное время не подходит. Выберите другое.`}
+          {notice === "taken" ? "Это время только что заняли. Мы обновили список, выберите другое." : `Для этой услуги нужно ${minutes} минут, выбранное время не подходит. Выберите другое.`}
         </p>
       )}
       <div role="group" aria-label="Дата" className="-mx-5 flex gap-2 overflow-x-auto px-5 pt-1 pb-3 [scrollbar-width:thin] md:mx-0 md:px-1">
