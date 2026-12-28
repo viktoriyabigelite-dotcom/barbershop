@@ -44,20 +44,20 @@ async function expireHolds(tx: Tx, barberId: string, now: Date) {
 }
 
 /** График, исключения и активные записи мастера за период: всё, что нужно для getAvailableSlots. */
-export async function loadCalendar(tx: Tx, barberId: string, from: string, to: string) {
+export function calendarSelect(from: string, to: string) {
   const day = (date: string) => new Date(`${date}T00:00:00Z`);
-  const barber = await tx.barber.findUnique({
-    where: { id: barberId },
-    select: {
-      isActive: true,
-      schedule: true,
-      scheduleExceptions: { where: { status: "APPROVED", dateFrom: { lte: day(to) }, dateTo: { gte: day(from) } } },
-      bookings: {
-        where: { status: { in: ["PENDING", "CONFIRMED"] }, startsAt: { lt: shopInstant(addDays(to, 1), 0) }, endsAt: { gt: shopInstant(from, 0) } },
-        select: { id: true, status: true, startsAt: true, endsAt: true, holdExpiresAt: true },
-      },
+  return {
+    schedule: true,
+    scheduleExceptions: { where: { status: "APPROVED", dateFrom: { lte: day(to) }, dateTo: { gte: day(from) } } },
+    bookings: {
+      where: { status: { in: ["PENDING", "CONFIRMED"] }, startsAt: { lt: shopInstant(addDays(to, 1), 0) }, endsAt: { gt: shopInstant(from, 0) } },
+      select: { id: true, status: true, startsAt: true, endsAt: true, holdExpiresAt: true },
     },
-  });
+  } satisfies Prisma.BarberSelect;
+}
+
+export async function loadCalendar(tx: Tx, barberId: string, from: string, to: string) {
+  const barber = await tx.barber.findUnique({ where: { id: barberId }, select: { isActive: true, ...calendarSelect(from, to) } });
   if (!barber?.isActive) throw new BookingError("VALIDATION", "Этот мастер сейчас не принимает записи");
   return { schedule: barber.schedule, exceptions: barber.scheduleExceptions, bookings: barber.bookings };
 }

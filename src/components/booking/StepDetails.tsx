@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef, useState, type FormEvent } from "react";
+import { site } from "@/config/site";
 import { normalizePhone, prettyPhone } from "./phone";
 import type { Contact, Payment } from "./types";
 
@@ -76,7 +77,8 @@ export function StepDetails({ initial, onSubmit }: Props) {
           </p>
         )}
       </div>
-      <fieldset>
+      {/* Счёт присылает бот. Пока его нет (Шаг 9), оплатить онлайн нельзя и выбирать не из чего. */}
+      <fieldset hidden={!site.telegramBot}>
         <legend className="mb-2">Где удобнее оплатить?</legend>
         <div className="grid gap-2 sm:grid-cols-2">
           {PAYMENTS.map((payment) => (

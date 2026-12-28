@@ -180,7 +180,7 @@ ALTER TABLE "bookings"
 
 | Группа | Маршруты |
 |---|---|
-| Публичные | `GET /api/services`, `/api/barbers`, `/api/barbers/[slug]`, `/api/slots`; `POST /api/bookings` |
+| Публичные | `GET /api/services`, `/api/barbers`, `/api/barbers/[slug]`, `/api/slots`, `/api/slots/nearest`; `POST /api/bookings` |
 | Mini App | `POST /api/tg/session`; `GET /api/tg/bookings`; `POST /api/tg/bookings/[id]/reschedule`, `/cancel`, `/invoice` |
 | Вход | `POST /api/auth/login`, `/logout`; `GET /api/auth/me` |
 | Админ | `/api/admin/{barbers,services,schedules,exceptions,bookings,reviews,payments,analytics,uploads}` |
@@ -188,7 +188,8 @@ ALTER TABLE "bookings"
 | Служебные | `POST /api/telegram/webhook`, `/api/cron/notifications` |
 
 **Публичные маршруты.** Мастер и услуга передаются по `slug`, дата и время строками по Ташкенту, цены в тийинах.
-- `GET /api/slots?barber=&service=&from=&to=`: до 31 дня, ответ `{ price, durationMin, days: [{ date, times }] }`.
+- `GET /api/slots?barber=&service=&from=&to=`: до 31 дня, ответ `{ price, durationMin, days: [{ date, isWorking, times }] }`.
+- `GET /api/slots/nearest?service=`: три ближайших свободных дня каждого мастера, ответ `{ barbers: [{ barber, name, days: [{ date, times }] }] }`. Без услуги ищется свободный час.
 - `POST /api/bookings` с заголовком `Idempotency-Key` (UUID): `{ barber, service, date, time, name, phone, paymentMode }`.
 - Ответ 409 содержит `details: { date, times, nextAvailable }`, 422 содержит `details.fields`, 429 содержит `Retry-After`.
 - Лимиты на запись: 30 попыток за 10 минут с одного IP, 10 в час на один телефон.

@@ -46,7 +46,6 @@ export const services: Service[] = [
   { slug: "tone", category: "Уход", name: "Камуфляж седины", price: 110000, minutes: 40, text: "Приглушаем седину так, чтобы вопросов не возникало." },
 ];
 
-export const popularServices = services.filter((service) => service.image);
 export const serviceCategories = [...new Set(services.map((service) => service.category))];
 
 const work = (barber: string, alts: string[]): Work[] => alts.map((alt, index) => ({ image: `/art/work-${barber}-${index + 1}.webp`, alt }));
@@ -108,13 +107,3 @@ export const reviews: Review[] = [
   { author: "Камрон", barber: "aslan", rating: 5, text: "Попросил коротко и чётко. Получил коротко и чётко." },
   { author: "Азиз", barber: "rustam", rating: 5, text: "Стрижка по сухому сначала удивила, а потом всё стало понятно. Завиток лежит как надо." },
 ];
-
-export const findService = (slug: string | null) => services.find((service) => service.slug === slug);
-export const findBarber = (slug: string | null) => barbers.find((barber) => barber.slug === slug);
-
-export const priceFor = (service: Service, barber?: Barber) => barber?.services[service.slug] ?? service.price;
-export const minPrice = (service: Service) =>
-  Math.min(...barbers.filter((barber) => service.slug in barber.services).map((barber) => priceFor(service, barber)));
-export const servicesOf = (barber: Barber) => services.filter((service) => service.slug in barber.services);
-
-export const formatPrice = (sum: number) => `${sum.toLocaleString("ru-RU")} сум`;

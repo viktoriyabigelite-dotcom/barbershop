@@ -2,9 +2,10 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
+import { ApiError, sendBooking, type Alternatives, type BookingPayload } from "@/lib/api";
 import { offerOf, type Barber, type Service } from "@/lib/catalog";
-import { createBooking, HORIZON_DAYS, slotsFor } from "@/lib/demo-booking";
 import { addDays, shopNow } from "@/lib/time";
+import { CLIENT_HORIZON_DAYS } from "@/server/booking/slots";
 import { StepBarber } from "./StepBarber";
 import { StepConfirm } from "./StepConfirm";
 import { StepDetails } from "./StepDetails";
@@ -13,10 +14,13 @@ import { StepTime } from "./StepTime";
 import { Success } from "./Success";
 import { Ticket } from "./Ticket";
 import { STEPS, STEP_TITLES, type Choice, type Contact, type FullChoice, type Step } from "./types";
+import { useDays } from "./use-days";
 
 type Catalog = { services: Service[]; barbers: Barber[] };
 
-export type Notice = "taken" | "unfit" | null;
+export type Notice = "taken" | "closed" | "unfit" | null;
+
+const OFFLINE = "Не удалось отправить запись. Проверьте интернет и нажмите ещё раз.";
 
 const isFull = (choice: Choice): choice is FullChoice => Boolean(choice.service && choice.barber && choice.date && choice.time);
 
@@ -28,28 +32,29 @@ function readChoice(params: URLSearchParams, { services, barbers }: Catalog): Ch
   const barber = service && !offer ? undefined : found;
   const date = params.get("date") ?? "";
   const time = params.get("time") ?? "";
-  const now = shopNow();
-  const today = now.date;
-  const known = /^\d{4}-\d{2}-\d{2}$/.test(date) && date >= today && date < addDays(today, HORIZON_DAYS);
-  const free = !offer || !barber || !known || slotsFor(barber, date, offer.durationMin, now).includes(time);
+  const today = shopNow().date;
+  const known = /^\d{4}-\d{2}-\d{2}$/.test(date) && date >= today && date <= addDays(today, CLIENT_HORIZON_DAYS);
   return {
     service,
     barber,
     date: barber && known ? date : undefined,
-    time: barber && known && free && /^([01]\d|2[0-3]):[0-5]\d$/.test(time) ? time : undefined,
+    time: barber && known && /^([01]\d|2[0-3]):[0-5]\d$/.test(time) ? time : undefined,
   };
 }
 
 export function BookingFlow(catalog: Catalog) {
   const params = useSearchParams();
-  const demo = params.get("demo");
-  const choice = readChoice(params, catalog);
+  const wanted = readChoice(params, catalog);
+  const { days, reload, apply } = useDays(wanted.barber?.slug, wanted.service?.slug);
+  // Время из ссылки могло не подойти под услугу. Пока список грузится, верим ссылке, окончательно решает сервер.
+  const unfit = Boolean(wanted.time && days && !days.find((day) => day.date === wanted.date)?.times.includes(wanted.time));
+  const choice = unfit ? { ...wanted, time: undefined } : wanted;
   const [contact, setContact] = useState<Contact | null>(null);
   const [notice, setNotice] = useState<Notice>(null);
   const [sending, setSending] = useState(false);
-  const [conflicts, setConflicts] = useState(0);
-  const [failed, setFailed] = useState(false);
-  const [done, setDone] = useState<{ token: string; choice: FullChoice; contact: Contact } | null>(null);
+  const [failed, setFailed] = useState<string | null>(null);
+  const attempt = useRef({ body: "", key: "" });
+  const [done, setDone] = useState<{ token: string; price: number; choice: FullChoice; contact: Contact } | null>(null);
   const heading = useRef<HTMLHeadingElement>(null);
 
   const missing: Step = !choice.service ? "service" : !choice.barber ? "barber" : !choice.date || !choice.time ? "time" : !contact ? "details" : "confirm";
@@ -72,36 +77,40 @@ export function BookingFlow(catalog: Catalog) {
       else next.set(key, value);
     }
     window.history.pushState(null, "", `?${next}`);
+    setFailed(null);
+    // Пока заполняли форму, время могли занять: к выбору времени возвращаемся со свежим списком.
+    if (patch.step === "time") reload();
   };
 
   const pick = (patch: { service?: string; barber?: string }) => {
     const service = patch.service ? catalog.services.find(({ slug }) => slug === patch.service) : choice.service;
     let barber = patch.barber ? catalog.barbers.find(({ slug }) => slug === patch.barber) : choice.barber;
-    const offer = service && offerOf(service, barber);
-    if (service && !offer) barber = undefined;
-    const { date, time } = choice;
-    const fits = !time || !date || !barber || !offer || slotsFor(barber, date, offer.durationMin, shopNow()).includes(time);
-    if (time && !fits) setNotice("unfit");
-    go({ service: service?.slug ?? null, barber: barber?.slug ?? null, ...(fits && barber ? {} : { time: null }), step: null });
+    if (service && !offerOf(service, barber)) barber = undefined;
+    setNotice(null);
+    go({ service: service?.slug ?? null, barber: barber?.slug ?? null, ...(barber ? {} : { time: null }), step: null });
   };
 
   const submit = async () => {
     if (!isFull(choice) || !contact || sending) return;
+    const { barber, date, time, service } = choice;
+    const payload: BookingPayload = { barber: barber.slug, service: service.slug, date, time, name: contact.name, phone: contact.phone, paymentMode: contact.payment === "telegram" ? "ONLINE" : "ON_SITE" };
+    // Ключ меняется только вместе с данными: повторное нажатие после обрыва вернёт ту же запись.
+    const body = JSON.stringify(payload);
+    if (attempt.current.body !== body) attempt.current = { body, key: crypto.randomUUID() };
     setSending(true);
-    setFailed(false);
+    setFailed(null);
     try {
-      const { barber, date, time, service } = choice;
-      const result = await createBooking(barber, date, time, offerOf(service, barber)?.durationMin ?? service.durationMin, shopNow(), demo === "taken" && conflicts === 0);
-      if (result.ok) {
-        setDone({ token: result.token, choice, contact });
-        window.scrollTo({ top: 0, behavior: "instant" });
-      } else {
-        setConflicts((count) => count + 1);
-        setNotice("taken");
+      const { token, price } = await sendBooking(payload, attempt.current.key);
+      setDone({ token, price, choice, contact });
+      window.scrollTo({ top: 0, behavior: "instant" });
+    } catch (error) {
+      if (error instanceof ApiError && (error.code === "SLOT_TAKEN" || error.code === "BARBER_UNAVAILABLE")) {
+        apply(error.details as Alternatives);
+        setNotice(error.code === "SLOT_TAKEN" ? "taken" : "closed");
         go({ time: null, step: null });
+      } else {
+        setFailed(error instanceof ApiError ? error.message : OFFLINE);
       }
-    } catch {
-      setFailed(true);
     } finally {
       setSending(false);
     }
@@ -130,13 +139,14 @@ export function BookingFlow(catalog: Catalog) {
         {step === "barber" && choice.service && <StepBarber barbers={catalog.barbers} service={choice.service} selected={choice.barber} onPick={(barber) => pick({ barber })} />}
         {step === "time" && choice.service && choice.barber && (
           <StepTime
-            key={`${choice.barber.slug}-${choice.service.slug}-${conflicts}`}
+            key={`${choice.barber.slug}-${choice.service.slug}`}
             barber={choice.barber}
             minutes={offerOf(choice.service, choice.barber)?.durationMin ?? choice.service.durationMin}
             initialDate={choice.date}
             selectedTime={choice.time}
-            notice={notice}
-            failFirst={demo === "error"}
+            days={days}
+            notice={notice ?? (unfit ? "unfit" : null)}
+            onRetry={reload}
             onPick={(date, time) => {
               setNotice(null);
               go({ date, time, step: null });

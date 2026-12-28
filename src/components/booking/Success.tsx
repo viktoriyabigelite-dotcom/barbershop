@@ -8,14 +8,14 @@ import { onDay } from "@/lib/time";
 import { Ticket } from "./Ticket";
 import type { Contact, FullChoice } from "./types";
 
-type Props = { token: string; choice: FullChoice; contact: Contact };
+type Props = { token: string; price: number; choice: FullChoice; contact: Contact };
 
 /** Талон разрезается, как после стрижки: одна часть клиенту, другая мастеру. */
-export function Success({ token, choice, contact }: Props) {
+export function Success({ token, price, choice, contact }: Props) {
   const heading = useRef<HTMLHeadingElement>(null);
   useEffect(() => heading.current?.focus({ preventScroll: true }), []);
   const online = contact.payment === "telegram";
-  const ticket = <Ticket choice={choice} contact={contact} />;
+  const ticket = <Ticket choice={choice} contact={contact} price={price} />;
   return (
     <div className="gutter grid items-center gap-16 overflow-hidden pt-28 pb-24 lg:min-h-svh lg:grid-cols-[1fr_24rem] lg:gap-24">
       <div>
@@ -34,7 +34,6 @@ export function Success({ token, choice, contact }: Props) {
             На главную
           </Link>
         </div>
-        <p className="mt-8 text-sm text-steel">Сайт пока демонстрационный: запись никуда не отправлена.</p>
       </div>
       <div className="ticket-cut">
         <div className="ticket-half ticket-top">{ticket}</div>

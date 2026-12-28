@@ -15,6 +15,8 @@ export const slotsQuery = z
   .transform(({ to, ...query }) => ({ ...query, to: to ?? query.from }))
   .refine(({ from, to }) => from <= to && to < addDays(from, MAX_SLOT_DAYS), { path: ["to"], error: `Период: от 1 до ${MAX_SLOT_DAYS} дней` });
 
+export const nearestQuery = z.object({ service: service.optional() });
+
 export const bookingRequest = z.object({
   barber,
   service,

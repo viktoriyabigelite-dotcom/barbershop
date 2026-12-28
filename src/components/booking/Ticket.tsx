@@ -3,12 +3,12 @@ import { formatPrice, offerOf } from "@/lib/catalog";
 import { dayLong } from "@/lib/time";
 import type { Choice, Contact, Step } from "./types";
 
-type Props = { choice: Choice; contact?: Contact | null; onEdit?: (step: Step) => void };
+type Props = { choice: Choice; contact?: Contact | null; onEdit?: (step: Step) => void; price?: number };
 
 /** Талон записи: заполняется по ходу выбора, любую строку можно изменить. */
-export function Ticket({ choice, contact, onEdit }: Props) {
+export function Ticket({ choice, contact, onEdit, price }: Props) {
   const { service, barber, date, time } = choice;
-  const offer = service && offerOf(service, barber);
+  const exact = price ?? (service && offerOf(service, barber)?.price);
   const rows: { step: Step; label: string; value?: string }[] = [
     { step: "service", label: "Услуга", value: service?.name },
     { step: "barber", label: "Мастер", value: barber?.name },
@@ -33,7 +33,7 @@ export function Ticket({ choice, contact, onEdit }: Props) {
           </div>
         ))}
       </dl>
-      <p className="display mt-6 min-h-10 text-4xl">{offer ? formatPrice(offer.price) : service ? `от ${formatPrice(service.minPrice)}` : ""}</p>
+      <p className="display mt-6 min-h-10 text-4xl">{exact !== undefined ? formatPrice(exact) : service ? `от ${formatPrice(service.minPrice)}` : ""}</p>
     </div>
   );
 }

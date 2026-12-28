@@ -21,7 +21,7 @@ export function StepBarber({ barbers, service, selected, onPick }: Props) {
                 </span>
                 <span className="mt-3 block font-semibold tabular-nums">{formatPrice(offer.price)}</span>
                 <span className="block">
-                  <FreeSlot barber={barber.slug} minutes={offer.durationMin} />
+                  <FreeSlot barber={barber.slug} service={service.slug} />
                 </span>
               </span>
             </button>

@@ -3,7 +3,7 @@ import { onDay } from "@/lib/time";
 import { prettyPhone } from "./phone";
 import type { Contact, FullChoice } from "./types";
 
-type Props = { choice: FullChoice; contact: Contact; sending: boolean; failed: boolean; onSubmit: () => void };
+type Props = { choice: FullChoice; contact: Contact; sending: boolean; failed: string | null; onSubmit: () => void };
 
 export function StepConfirm({ choice, contact, sending, failed, onSubmit }: Props) {
   const { service, barber, date, time } = choice;
@@ -18,7 +18,7 @@ export function StepConfirm({ choice, contact, sending, failed, onSubmit }: Prop
       </p>
       {failed && (
         <p role="alert" className="mt-6 border-2 border-tonic px-5 py-4 text-lg">
-          Не удалось отправить запись. Проверьте интернет и нажмите ещё раз.
+          {failed}
         </p>
       )}
       <button type="button" onClick={onSubmit} disabled={sending} className="btn mt-8 min-h-16 min-w-56 cursor-pointer px-10 text-lg disabled:cursor-wait disabled:opacity-60">

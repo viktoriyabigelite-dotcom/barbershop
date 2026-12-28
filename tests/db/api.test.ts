@@ -18,6 +18,7 @@ import { GET as getBarber } from "@/app/api/barbers/[slug]/route";
 import { GET as getBarbers } from "@/app/api/barbers/route";
 import { POST } from "@/app/api/bookings/route";
 import { GET as getServices } from "@/app/api/services/route";
+import { GET as getNearest } from "@/app/api/slots/nearest/route";
 import { GET as getSlots } from "@/app/api/slots/route";
 
 /** Маршруты живут по настоящим часам, поэтому берём день внутри 30 дней. */
@@ -94,7 +95,26 @@ describe("свободное время", () => {
     expect(days.map((day: { date: string }) => day.date)).toEqual([DATE, NEXT]);
     expect(days[0].times).toContain("11:00");
     expect(days[0].times).not.toContain("14:00");
-    expect(days[1].times).toEqual([]);
+    expect(days[1]).toEqual({ date: NEXT, isWorking: false, times: [] });
+    expect(days[0].isWorking).toBe(true);
+  });
+
+  it("ближайшее время: три свободных дня, выходной пропущен, длительность своя", async () => {
+    await t.db.scheduleException.create({ data: { barberId: t.barberId, type: "VACATION", status: "APPROVED", dateFrom: new Date(shopNow().date), dateTo: new Date(DATE) } });
+    const { barbers } = await (await getNearest(get(`/api/slots/nearest?service=${t.serviceSlug}`), undefined)).json();
+    expect(barbers.map((item: { barber: string }) => item.barber).sort()).toEqual([t.barberSlug, t.otherBarberSlug].sort());
+    const find = (slug: string) => barbers.find((item: { barber: string }) => item.barber === slug);
+    const { days } = find(t.barberSlug);
+    expect(days.map((day: { date: string }) => day.date)).toEqual([NEXT, addDays(NEXT, 1), addDays(NEXT, 2)]);
+    expect([days[0].times[0], days[0].times.at(-1)]).toEqual(["10:00", "19:00"]);
+    // Второму мастеру на ту же услугу хватает 45 минут, поэтому последнее начало позже.
+    expect(find(t.otherBarberSlug).days[1].times.at(-1)).toBe("19:15");
+    expect(JSON.stringify(barbers)).not.toContain(t.barberId);
+  });
+
+  it("ближайшее время без услуги: есть все мастера", async () => {
+    const { barbers } = await (await getNearest(get("/api/slots/nearest"), undefined)).json();
+    expect(barbers.map((item: { barber: string }) => item.barber)).toEqual(expect.arrayContaining([t.barberSlug, t.otherBarberSlug]));
   });
 
   it("неверный запрос: 422, чужая услуга: 404", async () => {
