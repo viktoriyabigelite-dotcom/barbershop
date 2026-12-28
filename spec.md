@@ -186,6 +186,12 @@ ALTER TABLE "bookings"
 | Мастер | `/api/barber/{bookings,clients,notes,schedule,exceptions,profile,portfolio,stats}` |
 | Служебные | `POST /api/telegram/webhook`, `/api/cron/notifications` |
 
+**Публичные маршруты.** Мастер и услуга передаются по `slug`, дата и время строками по Ташкенту, цены в тийинах.
+- `GET /api/slots?barber=&service=&from=&to=`: до 31 дня, ответ `{ price, durationMin, days: [{ date, times }] }`.
+- `POST /api/bookings` с заголовком `Idempotency-Key` (UUID): `{ barber, service, date, time, name, phone, paymentMode }`.
+- Ответ 409 содержит `details: { date, times, nextAvailable }`, 422 содержит `details.fields`, 429 содержит `Retry-After`.
+- Лимиты на запись: 30 попыток за 10 минут с одного IP, 10 в час на один телефон.
+
 ## 7. Авторизация и безопасность
 - **Админ и мастер:** JWT на 12 часов в cookie `httpOnly; Secure; SameSite=Lax`. На каждом запросе из БД сверяются `isActive` и `tokenVersion`, поэтому отключённый мастер теряет доступ сразу.
 - **RBAC:** `requireRole()` в каждом обработчике. Для BARBER `barberId` берётся из сессии, никогда из запроса.
@@ -253,7 +259,8 @@ createBooking(PENDING, 15 мин) → sendInvoice (бот) / createInvoiceLink +
 1. снимает просроченные `PENDING`;
 2. напоминает за 24 часа (кнопки «Подтвердить», «Перенести», «Отменить») и за 1 час;
 3. просит отзыв при `COMPLETED` или через 30 минут после окончания `CONFIRMED`;
-4. повторяет неудачные отправки, до 3 попыток.
+4. повторяет неудачные отправки, до 3 попыток;
+5. удаляет старые строки `RateLimit`.
 
 Если запись создана меньше чем за 24 часа, суточное напоминание не отправляется.
 

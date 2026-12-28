@@ -17,11 +17,16 @@ export const newPhone = () => `+99800${randomInt(2_000_000, 9_999_999)}`;
 
 export const fails = (work: Promise<unknown>, code: BookingErrorCode) => expect(work).rejects.toMatchObject({ name: "BookingError", code });
 
+/** Тесты никогда не идут в рабочую базу. */
+export function requireTestDatabase() {
+  const url = process.env.TEST_DATABASE_URL;
+  if (!url || url === process.env.DATABASE_URL) throw new Error("Для тестов нужна отдельная база: TEST_DATABASE_URL в .env.local");
+  return url;
+}
+
 /** Свой мастер, услуга и клиент для каждого файла тестов: файлы идут параллельно и не мешают друг другу. */
 export async function createFixture() {
-  const connectionString = process.env.TEST_DATABASE_URL;
-  if (!connectionString || connectionString === process.env.DATABASE_URL) throw new Error("Для тестов нужна отдельная база: TEST_DATABASE_URL в .env.local");
-  const db = new PrismaClient({ adapter: new PrismaPg({ connectionString, max: 5 }) });
+  const db = new PrismaClient({ adapter: new PrismaPg({ connectionString: requireTestDatabase(), max: 5 }) });
   const mark = `test-${randomUUID()}`;
   const phones = [newPhone()];
   const phone = phones[0] ?? "";
@@ -52,9 +57,14 @@ export async function createFixture() {
     db,
     barberId: main.id,
     otherBarberId: other.id,
+    barberSlug: main.slug,
+    otherBarberSlug: other.slug,
+    serviceSlug: service.slug,
     serviceId: service.id,
     clientId: client.id,
     phone,
+    /** Все номера, которые появились в тестах. */
+    phones,
     /** Номер нового клиента, который удалится после тестов. */
     guestPhone() {
       const value = newPhone();
