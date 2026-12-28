@@ -10,7 +10,7 @@ export type SavedBooking = { status: string; startsAt: string; endsAt: string; h
 
 const READ_TIMEOUT_MS = 20_000;
 /** Больше, чем сервер ждёт очереди к мастеру: иначе форма сдалась бы раньше ответа. */
-const WRITE_TIMEOUT_MS = 45_000;
+export const WRITE_TIMEOUT_MS = 45_000;
 const NEAREST_TTL_MS = 60_000;
 
 /** Отказ сервера с понятным клиенту текстом. Обрыв связи остаётся обычной ошибкой fetch. */
@@ -25,7 +25,7 @@ export class ApiError extends Error {
   }
 }
 
-async function request<T>(path: string, init?: RequestInit): Promise<T> {
+export async function request<T>(path: string, init?: RequestInit): Promise<T> {
   const response = await fetch(path, { signal: AbortSignal.timeout(READ_TIMEOUT_MS), ...init });
   const body = await response.json();
   if (!response.ok) throw new ApiError(body.error.code, body.error.message, body.error.details);

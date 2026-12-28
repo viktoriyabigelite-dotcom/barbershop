@@ -36,7 +36,7 @@ export function Gallery({ works }: { works: Work[] }) {
                 height={1100}
                 draggable={false}
                 sizes="(min-width: 1024px) 29vw, (min-width: 640px) 44vw, 72vw"
-                className="w-full transition-transform duration-700 group-hover:scale-105"
+                className="aspect-[9/11] w-full object-cover transition-transform duration-700 group-hover:scale-105"
               />
             </button>
             <p className="mt-3 text-steel">{item.alt}</p>

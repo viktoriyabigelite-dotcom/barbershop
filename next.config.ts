@@ -3,6 +3,8 @@ import type { NextConfig } from "next";
 const nextConfig: NextConfig = {
   reactStrictMode: true,
   poweredByHeader: false,
+  // Фото, загруженные через админку.
+  images: { remotePatterns: [new URL("https://*.public.blob.vercel-storage.com/photos/**")] },
   async headers() {
     return [
       {

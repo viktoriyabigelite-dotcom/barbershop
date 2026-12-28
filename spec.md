@@ -183,7 +183,7 @@ ALTER TABLE "bookings"
 | Публичные | `GET /api/services`, `/api/barbers`, `/api/barbers/[slug]`, `/api/slots`, `/api/slots/nearest`; `POST /api/bookings` |
 | Mini App | `POST /api/tg/session`; `GET /api/tg/bookings`; `POST /api/tg/bookings/[id]/reschedule`, `/cancel`, `/invoice` |
 | Вход | `POST /api/auth/login`, `/logout`; `GET /api/auth/me` |
-| Админ | `/api/admin/{barbers,services,schedules,exceptions,bookings,reviews,payments,analytics,uploads}` |
+| Админ | `/api/admin/{barbers,services,schedules,exceptions,bookings,reviews,payments,analytics}` |
 | Мастер | `/api/barber/{bookings,clients,notes,schedule,exceptions,profile,portfolio,stats}` |
 | Служебные | `POST /api/telegram/webhook`, `/api/cron/notifications` |
 
@@ -193,6 +193,12 @@ ALTER TABLE "bookings"
 - `POST /api/bookings` с заголовком `Idempotency-Key` (UUID): `{ barber, service, date, time, name, phone, paymentMode }`.
 - Ответ 409 содержит `details: { date, times, nextAvailable }`, 422 содержит `details.fields`, 429 содержит `Retry-After`.
 - Лимиты на запись: 30 попыток за 10 минут с одного IP, 10 в час на один телефон.
+
+**Каталог в админке.** Обёртка `catalogRoute` пускает только ADMIN и после правки сбрасывает кэш сайта.
+- `POST /barbers`, `PUT /barbers/[id]` (анкета и услуги), `PATCH /barbers/[id]` (`isActive`), `PUT /barbers/[id]/access` (логин и пароль мастера).
+- `PUT /barbers/[id]/photo`; `POST` и `PUT /barbers/[id]/portfolio` (новое фото; подписи и порядок), `DELETE /barbers/[id]/portfolio/[imageId]`.
+- `POST /services`, `PUT` и `PATCH /services/[id]`, `PUT` и `DELETE /services/[id]/photo`.
+- Мастеров и услуги не удаляют, а отключают: записи и отзывы сохраняются. Новый мастер скрыт, для показа нужны портрет и действующая услуга.
 
 ## 7. Авторизация и безопасность
 - **Админ и мастер:** JWT на 12 часов в cookie `httpOnly; Secure; SameSite=Lax`. На каждом запросе из БД сверяются `isActive` и `tokenVersion`, поэтому отключённый мастер теряет доступ сразу.
@@ -206,7 +212,7 @@ ALTER TABLE "bookings"
 - **Привязка:** `linkToken` от 128 бит, одноразовый, действует до начала визита.
 - Телефон, введённый на сайте, не подтверждён: по нему чужие записи не показываются.
 - Лимиты на вход, создание записи и сообщения ИИ хранятся в Postgres.
-- Загрузка: только JPEG, PNG, WebP до 4 МБ, проверка содержимого файла.
+- Загрузка: только JPEG, PNG, WebP до 4 МБ. Сервер определяет тип по содержимому, пересохраняет фото в WebP без скрытых данных и сам создаёт адрес в Vercel Blob. Прежний файл удаляется.
 
 ## 8. Telegram-бот
 
