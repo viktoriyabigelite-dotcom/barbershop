@@ -46,7 +46,7 @@ function holdsTime(booking: BusyBooking, now: Date) {
 }
 
 /** Рабочие часы и перерывы на дату. Пустой open: мастер не работает. */
-function dayPlan(date: string, schedule: ScheduleDay[], exceptions: ExceptionRow[]): { open: Range[]; breaks: Range[] } {
+export function dayPlan(date: string, schedule: ScheduleDay[], exceptions: ExceptionRow[]): { open: Range[]; breaks: Range[] } {
   const active = exceptions.filter((item) => item.status === "APPROVED" && dateKey(item.dateFrom) <= date && date <= dateKey(item.dateTo));
   if (active.some((item) => CLOSING.has(item.type))) return { open: [], breaks: [] };
 

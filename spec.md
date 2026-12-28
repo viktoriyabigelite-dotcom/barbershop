@@ -170,6 +170,8 @@ ALTER TABLE "bookings"
 | `BARBER_UNAVAILABLE` | 409 | выходной, отпуск, больничный; в `details.nextAvailable` ближайшая дата |
 | `VALIDATION` | 422 | неверные данные |
 | `UNAUTHORIZED` / `FORBIDDEN` | 401 / 403 | нет входа / чужие данные |
+| `NOT_FOUND` | 404 | записи нет |
+| `NOT_ACTIVE` | 409 | запись уже завершена, отменена или просрочена |
 | `TOO_LATE` | 409 | до визита меньше 2 часов |
 | `RATE_LIMITED` | 429 | слишком много запросов |
 
