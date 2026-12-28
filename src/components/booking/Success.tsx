@@ -26,10 +26,16 @@ export function Success({ token, price, choice, contact }: Props) {
           {contact.name}, ждём вас {onDay(choice.date)}, в {choice.time}. {site.city}, {site.address}.
         </p>
         <p className="mt-3 max-w-[46ch] text-steel">
-          {online ? "Оплатите в течение 15 минут, счёт пришлёт бот. Потом время снова станет свободным." : "Если планы изменятся, предупредите нас хотя бы за два часа."}
+          {online ? "Оплатите в течение 15 минут, счёт пришлёт бот. Потом время снова станет свободным." : site.telegramBot ? "Бот напомнит о визите. Там же можно перенести или отменить запись, не позже чем за два часа." : "Перенести или отменить запись можно по телефону, хотя бы за два часа до визита."}
         </p>
         <div className="mt-8 flex flex-wrap items-start gap-6">
-          <TelegramLink start={`booking_${token}`}>{online ? "Оплатить в Telegram" : "Получать напоминания в Telegram"}</TelegramLink>
+          {site.telegramBot ? (
+            <TelegramLink start={`booking_${token}`}>{online ? "Оплатить в Telegram" : "Получать напоминания в Telegram"}</TelegramLink>
+          ) : (
+            <a href={site.phoneHref} className="btn">
+              {site.phone}
+            </a>
+          )}
           <Link href="/" className="link py-3">
             На главную
           </Link>

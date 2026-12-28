@@ -1,9 +1,9 @@
-import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import { site } from "@/config/site";
+import { pageMetadata } from "@/lib/seo";
 
-export const metadata: Metadata = { title: "О нас", description: `${site.name}: барбершоп, где слушают, а потом стригут.` };
+export const metadata = pageMetadata({ path: "/about", title: "О нас", description: `${site.name}: барбершоп, где слушают, а потом стригут.` });
 
 const visit = [
   { title: "Садитесь", text: "Начинаем в то время, на которое вы записались. Ждать в очереди не придётся." },

@@ -1,13 +1,14 @@
-import type { Metadata } from "next";
 import Link from "next/link";
 import { PageTitle } from "@/components/site/PageTitle";
 import { formatPrice, groupByCategory } from "@/lib/catalog";
+import { pageMetadata } from "@/lib/seo";
 import { siteServices } from "@/server/site-catalog";
 
-export const metadata: Metadata = {
+export const metadata = pageMetadata({
+  path: "/services",
   title: "Услуги и цены",
   description: "Стрижки, борода, бритьё опасной бритвой и уход: цены и длительность.",
-};
+});
 
 export default async function ServicesPage() {
   const categories = groupByCategory(await siteServices());

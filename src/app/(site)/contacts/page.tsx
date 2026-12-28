@@ -1,15 +1,16 @@
-import type { Metadata } from "next";
 import Link from "next/link";
 import { LazyMap } from "@/components/site/LazyMap";
 import { OpenNow } from "@/components/site/OpenNow";
 import { TelegramLink } from "@/components/site/TelegramLink";
 import { site } from "@/config/site";
+import { pageMetadata, shopJsonLd } from "@/lib/seo";
 
-export const metadata: Metadata = { title: "Контакты", description: `${site.name}: ${site.city}, ${site.address}. Режим работы, телефон и карта.` };
+export const metadata = pageMetadata({ path: "/contacts", title: "Контакты", description: `${site.name}: ${site.city}, ${site.address}. Режим работы, телефон и карта.` });
 
 export default function ContactsPage() {
   return (
     <>
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: shopJsonLd() }} />
       <section className="gutter pt-36 pb-16 md:pt-48 md:pb-24">
         <h1 className="display text-[clamp(4.5rem,15vw,16rem)]">{site.address}</h1>
         <p className="mt-6 text-xl">

@@ -1,16 +1,17 @@
-import type { Metadata } from "next";
 import Link from "next/link";
 import { FreeSlot } from "@/components/site/FreeSlot";
 import { PageTitle } from "@/components/site/PageTitle";
 import { Portrait } from "@/components/site/Portrait";
 import { Rating } from "@/components/site/Rating";
 import { formatYears } from "@/lib/catalog";
+import { pageMetadata } from "@/lib/seo";
 import { siteBarbers } from "@/server/site-catalog";
 
-export const metadata: Metadata = {
+export const metadata = pageMetadata({
+  path: "/barbers",
   title: "Мастера",
   description: "Барберы ZULF: специализация, опыт, рейтинг и ближайшее свободное время.",
-};
+});
 
 export default async function BarbersPage() {
   const barbers = await siteBarbers();

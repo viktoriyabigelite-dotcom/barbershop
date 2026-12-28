@@ -6,6 +6,7 @@ import { NearestDays } from "@/components/site/NearestDays";
 import { Portrait } from "@/components/site/Portrait";
 import { Reviews } from "@/components/site/Reviews";
 import { formatPrice, formatRating, formatYears } from "@/lib/catalog";
+import { pageMetadata } from "@/lib/seo";
 import { siteBarber, siteBarbers } from "@/server/site-catalog";
 
 type Props = { params: Promise<{ slug: string }> };
@@ -20,7 +21,9 @@ async function loadPage(slug: string) {
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const page = await loadPage((await params).slug);
-  return page ? { title: `${page.barber.name}, ${page.barber.grade.toLowerCase()}`, description: `${page.barber.headline}. ${page.barber.bio}` } : {};
+  if (!page) return {};
+  const { slug, name, grade, headline, bio, photoUrl } = page.barber;
+  return pageMetadata({ path: `/barbers/${slug}`, title: `${name}, ${grade.toLowerCase()}`, description: `${headline}. ${bio}`, image: { url: photoUrl, alt: `Мастер ${name}` } });
 }
 
 export default async function BarberPage({ params }: Props) {

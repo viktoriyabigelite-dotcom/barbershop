@@ -280,6 +280,8 @@ Object.entries(works).forEach(([name, body], i) => jobs.push([name, () => save(n
 jobs.push(["salon", async () => {
   await save("salon", 1600, 1000, salon(), 7);
   await sharp(`${OUT}/salon.webp`).resize(400, 250).blur(9).webp({ quality: 70 }).toFile(`${OUT}/salon-blur.webp`);
+  // Картинка для ссылок в мессенджерах: JPEG понимают все.
+  await sharp(`${OUT}/salon.webp`).resize(1200, 630).jpeg({ quality: 82 }).toFile(`${OUT}/cover.jpg`);
 }]);
 await Promise.all(jobs.filter(([n]) => !only || n.includes(only)).map(([, run]) => run()));
 console.log("Готово:", OUT);

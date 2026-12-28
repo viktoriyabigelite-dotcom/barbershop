@@ -1,9 +1,9 @@
-import type { Metadata } from "next";
 import { Suspense } from "react";
 import { BookingFlow } from "@/components/booking/BookingFlow";
+import { pageMetadata } from "@/lib/seo";
 import { siteBarbers, siteServices } from "@/server/site-catalog";
 
-export const metadata: Metadata = { title: "Онлайн-запись", description: "Выберите услугу, мастера и время. Запись занимает минуту." };
+export const metadata = pageMetadata({ path: "/booking", title: "Онлайн-запись", description: "Выберите услугу, мастера и время. Запись занимает минуту." });
 
 async function Flow() {
   const [services, barbers] = await Promise.all([siteServices(), siteBarbers()]);
