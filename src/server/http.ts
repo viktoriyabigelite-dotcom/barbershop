@@ -10,6 +10,7 @@ const STATUS: Record<BookingErrorCode, number> = {
   FORBIDDEN: 403,
   NOT_FOUND: 404,
   RATE_LIMITED: 429,
+  BUSY: 503,
 };
 
 /** Цены, время и записи всегда свежие: промежуточные кэши их не хранят. */

@@ -8,6 +8,7 @@ const MESSAGES = {
   NOT_ACTIVE: "Запись уже завершена, отменена или просрочена",
   TOO_LATE: "До визита меньше 2 часов, позвоните в барбершоп",
   RATE_LIMITED: "Слишком много попыток, подождите немного",
+  BUSY: "Сейчас много записей одновременно, попробуйте ещё раз",
 } as const;
 
 export type BookingErrorCode = keyof typeof MESSAGES;

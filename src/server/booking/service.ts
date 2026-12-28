@@ -12,7 +12,7 @@ export const CLIENT_CHANGE_LIMIT_MIN = 120;
 
 const MINUTE_MS = 60_000;
 /** Одновременные запросы к одному мастеру ждут друг друга, поэтому запас больше стандартных 5 секунд. */
-const TRANSACTION = { maxWait: 15_000, timeout: 20_000 };
+const TRANSACTION = { maxWait: 20_000, timeout: 20_000 };
 
 type Tx = Prisma.TransactionClient;
 type Audience = SlotQuery["audience"];
@@ -77,8 +77,16 @@ async function transact<T>(db: PrismaClient, work: (tx: Tx) => Promise<T>): Prom
     return await db.$transaction(work, TRANSACTION);
   } catch (error) {
     if (error instanceof Error && error.message.includes("booking_no_overlap")) throw new BookingError("SLOT_TAKEN");
+    // Очередь к мастеру не успела подойти. Ничего не записано, запрос можно повторить с тем же ключом.
+    if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2028") throw new BookingError("BUSY", undefined, { retryAfter: 2 });
     throw error;
   }
+}
+
+/** Быстрый отказ одним запросом: при наплыве на одно время очередь не ждёт полного расчёта. */
+async function assertNotOccupied(tx: Tx, barberId: string, startsAt: Date) {
+  const occupied = await tx.booking.findFirst({ where: { barberId, status: { in: ["PENDING", "CONFIRMED"] }, startsAt: { lte: startsAt }, endsAt: { gt: startsAt } }, select: { id: true } });
+  if (occupied) throw new BookingError("SLOT_TAKEN");
 }
 
 function readClient(client: BookingClient): BookingClient {
@@ -122,6 +130,7 @@ export async function createBooking(db: PrismaClient, input: CreateBookingInput,
         return booking;
       }
 
+      await assertNotOccupied(tx, barberId, startsAt);
       const offer = await tx.barberService.findUnique({ where: { barberId_serviceId: { barberId, serviceId } }, include: { service: true } });
       if (!offer?.service.isActive) throw new BookingError("VALIDATION", "Мастер не делает эту услугу");
       const durationMin = offer.durationOverride ?? offer.service.durationMin;
